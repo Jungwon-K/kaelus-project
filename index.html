@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>카일루스 프로젝트 (MVP)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>아텔버그 생존기 (MVP)</h1>
+
+        <div id="status-bar">
+            <div class="status-item">
+                <strong>자산:</strong> $<span id="money-display">100</span>
+            </div>
+            <div class="status-item">
+                <strong>정신력:</strong> <span id="sanity-display">100</span>%
+            </div>
+        </div>
+
+        <div id="action-buttons">
+            <button id="mine-button">광산에서 일하기 (채굴)</button>
+            <button id="casino-button">슬롯머신 돌리기 (-$10)</button>
+            <button id="rest-button">휴식하기 (정신력 회복)</button>
+        </div>
+
+        <div id="log-area">
+            <p id="game-message">아텔버그에 오신 것을 환영합니다. 생존하십시오.</p>
+        </div>
+
+        <div id="game-over" style="display: none;">
+            <h2>GAME OVER</h2>
+            <p id="game-over-message"></p>
+            <button id="restart-button">다시 시작하기</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
