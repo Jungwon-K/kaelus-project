@@ -1,56 +1,133 @@
-// main.js
+// main.js (오류 수정본)
 
 // 1. Phaser 게임 설정
 const config = {
-    type: Phaser.AUTO, // 렌더링 방식 (AUTO = WebGL 우선, 안되면 Canvas)
-    width: 800,        // 게임 화면 가로 크기
-    height: 600,       // 게임 화면 세로 크기
-    parent: 'game-canvas', // 게임이 그려질 HTML div의 id
-    pixelArt: true,    // 픽셀 아트가 깨지지 않게 (중요)
+    type: Phaser.AUTO,
+    width: 800,
+    height: 600,
+    parent: 'game-canvas',
+    pixelArt: true,
+    physics: {
+        default: 'arcade',
+        arcade: {
+            gravity: { y: 0 },
+            debug: false 
+        }
+    },
     scene: {
-        preload: preload, // 2. 에셋 불러오기
-        create: create,   // 3. 게임 씬(장면) 생성
-        update: update    // 4. 매 프레임마다 실행 (게임 루프)
+        preload: preload,
+        create: create,
+        update: update
     }
 };
 
-// 5. Phaser 게임 인스턴스 생성
 const game = new Phaser.Game(config);
 
-// -- Phaser 씬(Scene) 함수들 --
+// -- 전역 변수 --
+let playerSprite;
+let cursors;
+let TILE_SIZE = 16; 
 
 function preload() {
-    // 이 함수는 '에셋'을 불러올 때 사용합니다.
-    // (다음 단계: 여기에 맵과 캐릭터 이미지를 로드합니다)
-    // 예: this.load.image('player', 'assets/sprites/player.png');
+    // 1. 타일셋 로드 안 함
+
+    // 2. 캐릭터 스프라이트 시트 로드 (주석 처리)
+    // this.load.spritesheet('player', 'assets/sprites/player.png', {
+    //     frameWidth: 32, 
+    //     frameHeight: 48 
+    // });
 }
 
 function create() {
-    // 이 함수는 '게임 세계'를 만들 때 사용합니다.
-    // (다음 단계: 여기에 맵을 그리고 캐릭터를 배치합니다)
     
-    // MVP 0단계 테스트: 화면에 텍스트 띄우기
-    this.add.text(400, 300, 'Kaelus Project - Pixel MVP', { 
-        fontSize: '32px', 
-        fill: '#E94560' 
-    }).setOrigin(0.5); // 텍스트 정중앙 정렬
+    // 1. 코드로 맵 정의 (동일)
+    const mapData = [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1], // 2=광산, 3=카지노
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1], // 4=집
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ];
+    
+    // 2. 물리 그룹 생성 (동일)
+    const walls = this.physics.add.staticGroup();
 
-    // gameLogic.js의 함수를 사용해봅시다.
+    // 3. 맵 데이터(배열)를 순회하며 사각형으로 맵 '그리기' (동일)
+    const mapWidth = mapData[0].length;
+    const mapHeight = mapData.length;
+    
+    for (let y = 0; y < mapHeight; y++) {
+        for (let x = 0; x < mapWidth; x++) {
+            const tileIndex = mapData[y][x];
+            const worldX = x * TILE_SIZE + TILE_SIZE / 2;
+            const worldY = y * TILE_SIZE + TILE_SIZE / 2;
+
+            let tile;
+            if (tileIndex === 1) { // '벽'
+                tile = this.add.rectangle(worldX, worldY, TILE_SIZE, TILE_SIZE, 0x999999);
+                walls.add(tile);
+            } else if (tileIndex === 2) { // '광산'
+                tile = this.add.rectangle(worldX, worldY, TILE_SIZE, TILE_SIZE, 0xff0000); // 빨간색
+            } else if (tileIndex === 3) { // '카지노'
+                tile = this.add.rectangle(worldX, worldY, TILE_SIZE, TILE_SIZE, 0x00ff00); // 녹색
+            } else if (tileIndex === 4) { // '집'
+                tile = this.add.rectangle(worldX, worldY, TILE_SIZE, TILE_SIZE, 0x0000ff); // 파란색
+            } else { // '바닥'
+                tile = this.add.rectangle(worldX, worldY, TILE_SIZE, TILE_SIZE, 0x333333); // 어두운 회색
+            }
+        }
+    }
+
+    // 4. 캐릭터 생성 (임시 흰색 사각형으로 대체)
+    // 
+    //   <-- 여기가 수정되었습니다! -->
+    //
+    //   'this.physics.add.rectangle' (X) 
+    //   'this.add.rectangle' (O)
+    //
+    playerSprite = this.add.rectangle(TILE_SIZE * 5, TILE_SIZE * 5, TILE_SIZE - 6, TILE_SIZE - 6, 0xffffff);
+    this.physics.add.existing(playerSprite); // 생성한 사각형을 물리 엔진에 추가
+    playerSprite.body.collideWorldBounds = true;
+
+    // 5. 충돌 설정 (동일)
+    this.physics.add.collider(playerSprite, walls);
+
+    // 6. 카메라 설정 (동일)
+    this.cameras.main.startFollow(playerSprite, true);
+    this.cameras.main.setZoom(3);
+    
+    // 7. 키보드 입력 (동일)
+    cursors = this.input.keyboard.createCursorKeys();
+
+    // 8. gameLogic 연동 (동일)
     let currentPlayer = loadGame();
     console.log("게임 로드 완료:", currentPlayer);
     
-    // 예시: 10초마다 생활비 차감 (Phaser의 타이머 사용)
     this.time.addEvent({
-        delay: 10000, // 10초마다
-        callback: () => {
-            let msg = applyLivingCost();
-            console.log(msg); // 콘솔에 생활비 로그 출력
-        },
+        delay: 10000, 
+        callback: () => { console.log(applyLivingCost()); },
         loop: true
     });
 }
 
 function update() {
-    // 이 함수는 '매 프레임' 실행됩니다.
-    // (다음 단계: 여기에 캐릭터의 키보드 입력을 처리합니다)
+    // 키보드 입력에 따른 캐릭터 이동 (동일)
+    playerSprite.body.setVelocity(0); // .body 추가 (물리 객체이므로)
+
+    if (cursors.left.isDown) {
+        playerSprite.body.setVelocityX(-100);
+    } else if (cursors.right.isDown) {
+        playerSprite.body.setVelocityX(100);
+    }
+
+    if (cursors.up.isDown) {
+        playerSprite.body.setVelocityY(-100);
+    } else if (cursors.down.isDown) {
+        playerSprite.body.setVelocityY(100);
+    }
 }
